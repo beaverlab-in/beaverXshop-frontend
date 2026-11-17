@@ -11,6 +11,30 @@ export const DEMO_OTP = "123456";
 const KEYS = { session: "bls_demo_session", addresses: "bls_demo_addresses", orders: "bls_demo_orders" };
 
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+
+// One idempotency key per checkout attempt. The SAME key is reused while the request is the same (double click, dropped
+// connection, page reload), so the server returns the original order instead of creating a second one. It is cleared
+// once the order is finished. The server still decides everything: this key only de-duplicates, it grants nothing.
+const IDEM_STORAGE = "bls_order_idem";
+function orderIdempotencyKey({ items, addressId, paymentMethod, couponCode }) {
+  const sig = JSON.stringify([items.map((i) => `${i.slug}:${i.qty}`).sort(), addressId, paymentMethod, (couponCode || "").toUpperCase()]);
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(IDEM_STORAGE) || "null");
+    if (saved?.sig === sig && typeof saved.key === "string") return saved.key;
+    const key = `${uid()}${uid()}`;
+    sessionStorage.setItem(IDEM_STORAGE, JSON.stringify({ sig, key }));
+    return key;
+  } catch {
+    return `${uid()}${uid()}`; // storage unavailable (private mode): still unique per attempt
+  }
+}
+export function clearOrderIdempotencyKey() {
+  try {
+    sessionStorage.removeItem(IDEM_STORAGE);
+  } catch {
+    /* nothing to clear */
+  }
+}
 const fail = (message, fields) => Object.assign(new Error(message), { fields });
 
 // ---------- Auth ----------
@@ -131,7 +155,7 @@ export async function placeOrder({ items, addressId, paymentMethod, couponCode, 
   if (!IS_DEMO) {
     return apiFetch("/checkout/orders", {
       method: "POST",
-      body: { items, addressId, paymentMethod, couponCode: couponCode || undefined, idempotencyKey: uid() },
+      body: { items, addressId, paymentMethod, couponCode: couponCode || undefined, idempotencyKey: orderIdempotencyKey({ items, addressId, paymentMethod, couponCode }) },
     });
   }
   const address = readJSON(KEYS.addresses, []).find((a) => a.id === addressId);
