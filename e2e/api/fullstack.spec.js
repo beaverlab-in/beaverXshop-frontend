@@ -567,7 +567,7 @@ test("the Privacy & Compliance sidebar group is for privacy staff only", async (
   await s.goto("/admin");
   await expect(s.getByRole("navigation", { name: "Admin" }).getByText("Privacy & Compliance")).toHaveCount(0);
   await s.goto("/admin/privacy");
-  await expect(s.getByRole("alert")).toBeVisible(); // the backend refuses; the page says so
+  await expect(s.getByRole("alert").filter({ hasText: "permission" })).toBeVisible(); // the backend refuses; the page says so
 });
 
 test.describe("privacy pages: accessibility", () => {

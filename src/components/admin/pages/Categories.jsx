@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ImageField } from "@/components/admin/ImageUpload";
 import { ConfirmDialog, DataTable, ErrorBanner, Modal, PageHeader, Panel } from "@/components/admin/ui";
 import Button from "@/components/ui/Button";
 import Field from "@/components/ui/Field";
@@ -75,7 +76,7 @@ export default function Categories() {
             { key: "status", header: "Status", render: (c) => <Badge tone={c.status === "active" ? "success" : "neutral"}>{c.status === "active" ? "Visible" : "Hidden"}</Badge> },
             { key: "actions", header: "", align: "right", render: (c) => canWrite && (
               <div className="flex justify-end gap-1">
-                <Button size="sm" variant="secondary" onClick={() => { setErrors({}); setEditing({ id: c.id, name: c.name, slug: c.slug, tagline: c.tagline, image: c.image, sortOrder: String(c.sortOrder), status: c.status }); }}>Edit</Button>
+                <Button size="sm" variant="secondary" onClick={() => { setErrors({}); setEditing({ id: c.id, name: c.name, slug: c.slug, tagline: c.tagline, image: c.image, imageUrl: c.imageUrl, sortOrder: String(c.sortOrder), status: c.status }); }}>Edit</Button>
                 <Button size="sm" variant="ghost" className="text-danger hover:bg-danger/10" onClick={() => setDeleting(c)}>Delete</Button>
               </div>
             ) },
@@ -89,7 +90,7 @@ export default function Categories() {
           <Field label="Name" value={f.name} onChange={set("name")} error={errors.name} />
           <Field label="URL slug" optional value={f.slug} onChange={set("slug")} error={errors.slug} hint="Generated from the name if left blank." />
           <Field label="Tagline" optional value={f.tagline} onChange={set("tagline")} error={errors.tagline} />
-          <Field label="Image key or link" optional value={f.image} onChange={set("image")} error={errors.image} />
+          <ImageField label="Category image" area="categories" value={f.image} url={f.imageUrl} onChange={(image, imageUrl) => setEditing((s) => s && { ...s, image, imageUrl })} error={errors.image} />
           <div className="grid grid-cols-2 gap-4">
             <Field label="Display order" inputMode="numeric" value={f.sortOrder} onChange={set("sortOrder")} error={errors.sortOrder} />
             <Field as="select" label="Visibility" value={f.status} onChange={set("status")}><option value="active">Visible</option><option value="hidden">Hidden</option></Field>

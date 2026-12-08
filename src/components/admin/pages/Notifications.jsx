@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { DataTable, ErrorBanner, FilterBar, Modal, PageHeader, Pagination, Panel, StatCard, Tabs, formatDateTime } from "@/components/admin/ui";
+import OrderAlerts from "@/components/admin/pages/OrderAlerts";
 import Button from "@/components/ui/Button";
 import Field from "@/components/ui/Field";
 import { Badge } from "@/components/ui/Layout";
@@ -16,8 +17,8 @@ const sel = "h-10 rounded-md border border-line bg-surface px-3 text-sm focus:bo
 
 const MODE = {
   simulated: { tone: "warning", title: "Simulated mode", text: "Messages are recorded here as if sent, but nothing leaves the server. Use this to check the flow before WhatsApp is connected." },
-  not_configured: { tone: "danger", title: "WhatsApp is selected but not connected", text: "The real WhatsApp adapter has not been implemented or configured yet, so no message is sent. Messages will be recorded as skipped." },
-  live: { tone: "success", title: "Live", text: "Approved and enabled templates are sent to customers through WhatsApp." },
+  not_configured: { tone: "danger", title: "WhatsApp is selected but not connected", text: "The Meta access token or phone number id is missing on the server, so no WhatsApp message is sent. Messages will be recorded as skipped." },
+  live: { tone: "success", title: "Live", text: "Approved and enabled templates are sent through WhatsApp." },
 };
 
 function History() {
@@ -74,7 +75,7 @@ function History() {
           empty="No messages yet. They appear here when orders are placed, paid, shipped and so on."
           columns={[
             { key: "createdAt", header: "When", render: (n) => formatDateTime(n.createdAt) },
-            { key: "templateKey", header: "Message", render: (n) => <><span className="font-medium">{n.templateKey.replaceAll("_", " ")}</span><br /><span className="text-xs text-muted">{n.mobile}</span></> },
+            { key: "templateKey", header: "Message", render: (n) => <><span className="font-medium">{n.templateKey.replaceAll("_", " ")}</span><br /><span className="text-xs text-muted">{n.channel !== "whatsapp" ? `${n.channel}: ` : ""}{n.recipient}</span></> },
             { key: "preview", header: "Text", className: "max-w-xs", render: (n) => <span className="line-clamp-2 text-xs text-muted">{n.preview}</span> },
             { key: "status", header: "Status", render: (n) => (
               <div className="flex flex-wrap items-center gap-1.5">
@@ -166,7 +167,7 @@ export default function Notifications() {
   const mode = s ? MODE[s.mode] : null;
   return (
     <>
-      <PageHeader title="Notifications" description="WhatsApp messages for order updates: templates, history, failures and retries." />
+      <PageHeader title="Notifications" description="Order messages to customers and new-order alerts to your team: recipients, templates, history and retries." />
       {!s ? <Skeleton className="mb-6 h-24" /> : (
         <>
           <p className={`mb-6 rounded-md border p-4 text-sm ${mode.tone === "success" ? "border-success/30 bg-success/10" : mode.tone === "danger" ? "border-danger/30 bg-danger/10" : "border-warning/40 bg-warning/10"}`} role="note">
@@ -180,8 +181,10 @@ export default function Notifications() {
           </div>
         </>
       )}
-      <Tabs tabs={[{ value: "history", label: "History" }, { value: "templates", label: "Templates" }]} value={tab} onChange={setTab} label="Notifications" />
-      {tab === "history" ? <History /> : <Templates />}
+      <Tabs tabs={[{ value: "history", label: "History" }, { value: "alerts", label: "Order alerts" }, { value: "templates", label: "Templates" }]} value={tab} onChange={setTab} label="Notifications" />
+      {tab === "history" && <History />}
+      {tab === "alerts" && <OrderAlerts onSent={summary.reload} />}
+      {tab === "templates" && <Templates />}
     </>
   );
 }

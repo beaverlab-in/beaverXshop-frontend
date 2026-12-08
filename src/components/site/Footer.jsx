@@ -83,7 +83,7 @@ export default async function Footer() {
       <div className="bg-dark text-white">
         <div className="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1.3fr]">
           <div className="sm:col-span-2 lg:col-span-1">
-            <Logo inverted />
+            <Logo inverted src={company.logoUrl} />
             <p className="mt-4 max-w-xs text-[0.95rem] leading-relaxed text-slate-300">Electronics, IoT and robotics kits for students, teachers and makers.</p>
             {company.legalName && <p className="mt-4 text-sm text-slate-400">{company.legalName}</p>}
             {company.gstin && <p className="text-sm text-slate-400">GSTIN: {company.gstin}</p>}

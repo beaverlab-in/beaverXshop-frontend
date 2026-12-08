@@ -25,8 +25,9 @@ async function ensureCsrf() {
 /** `full: true` returns { data, meta } (for paginated lists) instead of just `data`. */
 export async function apiFetch(path, { method = "GET", body, full = false } = {}) {
   const headers = { Accept: "application/json" };
+  const isFile = typeof Blob !== "undefined" && body instanceof Blob; // image uploads send the file itself
   if (method !== "GET") {
-    headers["Content-Type"] = "application/json";
+    headers["Content-Type"] = isFile ? body.type : "application/json";
     headers["X-CSRF-Token"] = (await ensureCsrf()) ?? "";
   }
   let res;
@@ -35,7 +36,7 @@ export async function apiFetch(path, { method = "GET", body, full = false } = {}
       method,
       headers,
       credentials: "include",
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || isFile ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError("Network problem. Check your connection and try again.", { code: "NETWORK" });

@@ -17,7 +17,7 @@ import useQuote from "@/hooks/useQuote";
 import { useAuth } from "@/providers/AuthProvider";
 import { useCart } from "@/providers/CartProvider";
 import { useToast } from "@/providers/ToastProvider";
-import { listAddresses, placeOrder } from "@/lib/client/accountApi";
+import { clearOrderIdempotencyKey, listAddresses, placeOrder } from "@/lib/client/accountApi";
 import { openRazorpay, verifyPayment } from "@/lib/client/razorpay";
 import { BRAND_NAME, IS_DEMO, RAZORPAY_KEY_ID } from "@/lib/env";
 import { formatINR } from "@/lib/money";
@@ -151,6 +151,7 @@ export default function CheckoutFlow() {
   }
 
   async function finish(order) {
+    clearOrderIdempotencyKey(); // this checkout is done: the next one gets a fresh key
     cart.clear();
     cart.setCouponCode("");
     setConfirmed(order);
@@ -170,6 +171,11 @@ export default function CheckoutFlow() {
           couponCode: cart.couponCode,
           quote,
         });
+        // A retry can return an attempt that already expired (stock released). Start over cleanly rather than show "confirmed".
+        if (created.order?.status === "cancelled") {
+          clearOrderIdempotencyKey();
+          throw new Error("Your earlier payment attempt expired and the items were released. Please try again.");
+        }
       }
       // Online payment in API mode: the backend returns the Razorpay order to open.
       if (created.razorpay) {

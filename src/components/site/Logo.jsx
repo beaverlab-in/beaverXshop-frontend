@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BRAND_NAME, LOGO_URL } from "@/lib/env";
 
-/** Placeholder mark. Replace by setting NEXT_PUBLIC_LOGO_URL (later: uploaded from the admin panel). */
+/** Placeholder mark, used until a logo is uploaded in Admin > Settings > Company (or NEXT_PUBLIC_LOGO_URL is set). */
 function Mark({ className = "size-9" }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true" focusable="false">
@@ -12,12 +12,13 @@ function Mark({ className = "size-9" }) {
   );
 }
 
-export default function Logo({ inverted = false, className = "" }) {
+export default function Logo({ inverted = false, className = "", src }) {
+  const logo = src || LOGO_URL;
   return (
     <Link href="/" className={`inline-flex items-center gap-2.5 rounded-lg ${className}`} aria-label={`${BRAND_NAME} home`}>
-      {LOGO_URL ? (
+      {logo ? (
         // eslint-disable-next-line @next/next/no-img-element -- logo URL is admin-configured and may be any host
-        <img src={LOGO_URL} alt="" className="size-9 rounded-lg object-contain" />
+        <img src={logo} alt="" className="size-9 rounded-lg object-contain" />
       ) : (
         <Mark />
       )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ImageField } from "@/components/admin/ImageUpload";
 import { ErrorBanner, Modal, PageHeader, Panel, Tabs, formatDate } from "@/components/admin/ui";
 import Button from "@/components/ui/Button";
 import Field from "@/components/ui/Field";
@@ -50,6 +51,7 @@ function useSave(reload) {
 function CompanyTab({ s, canWrite, reload }) {
   const c = s.company;
   const [f, setF] = useState({ tradeName: c.tradeName, legalName: c.legalName, gstin: c.gstin, address: c.address, stateCode: c.stateCode, supportEmail: c.supportEmail, supportPhone: c.supportPhone, supportHours: c.supportHours, logoKey: c.logoKey, ...c.social });
+  const [logoUrl, setLogoUrl] = useState(c.logoUrl); // preview only: not part of what is saved
   const { save, busy, errors } = useSave(reload);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const e = (k) => errors[`company.${k}`] ?? errors[`company.social.${k}`];
@@ -71,7 +73,7 @@ function CompanyTab({ s, canWrite, reload }) {
             {INDIAN_STATES.map((s2) => <option key={s2.code} value={s2.code}>{s2.code} · {s2.name}</option>)}
           </Field>
           <Field as="textarea" label="Registered address" value={f.address} onChange={set("address")} error={e("address")} className="sm:col-span-2" />
-          <Field label="Logo (media key or https link)" optional value={f.logoKey} onChange={set("logoKey")} error={e("logoKey")} className="sm:col-span-2" />
+          <ImageField label="Store logo" area="branding" hint="A square image works best. Shown in the shop header and footer after you save." value={f.logoKey} url={logoUrl} onChange={(logoKey, url) => { setF((s) => ({ ...s, logoKey })); setLogoUrl(url); }} error={e("logoKey")} className="sm:col-span-2" />
         </fieldset>
       </Panel>
       <Panel title="Store contact (shown in the footer and contact page)">
@@ -254,7 +256,8 @@ function IntegrationsTab() {
         <IntegrationRow name="Razorpay payments" ok={data.razorpay.configured}>{data.razorpay.configured ? `Key ${data.razorpay.keyIdPreview}. Webhook secret ${data.razorpay.webhookSecretSet ? "is set" : "is NOT set: payments will not be confirmed reliably"}.` : "Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to the server environment. Until then, customers can only pay by cash on delivery (if enabled)."}</IntegrationRow>
         <IntegrationRow name="WhatsApp (OTP and order messages)" ok={data.whatsapp.configured}>{data.whatsapp.note} Login code mode: <strong>{data.whatsapp.otpMode}</strong>.</IntegrationRow>
         <IntegrationRow name="Shipping" ok={data.shipping.configured}>{data.shipping.note}</IntegrationRow>
-        <IntegrationRow name="Media storage (Cloudflare R2)" ok={data.storage.configured}>{data.storage.configured ? data.storage.mediaBaseUrl : "MEDIA_BASE_URL is not set. Images are referenced by link or key."}</IntegrationRow>
+        <IntegrationRow name="Image uploads (Cloudflare R2)" ok={data.storage.configured}>{data.storage.configured ? `Images are served from ${data.storage.mediaBaseUrl}.` : "Add the R2_* values and MEDIA_BASE_URL to the server environment. Until then images can only be added by link."}</IntegrationRow>
+        <IntegrationRow name="Email (staff order alerts)" ok={data.email.configured}>{data.email.configured ? `Sending through ${data.email.provider}.` : "Add RESEND_API_KEY and MAIL_FROM to the server environment."}</IntegrationRow>
       </ul>
       <p className="px-5 py-4 text-xs text-muted">Secrets are never shown here. They live only in the server environment.</p>
     </Panel>
