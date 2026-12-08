@@ -16,6 +16,8 @@ import { formatINR } from "@/lib/money";
 
 export async function generateStaticParams() {
   const products = await getProducts();
+  // Cache Components fails the build on an empty list, and a new store has no products yet. This slug renders "not found".
+  if (products.length === 0) return [{ slug: "no-products-yet" }];
   return products.map((p) => ({ slug: p.slug }));
 }
 

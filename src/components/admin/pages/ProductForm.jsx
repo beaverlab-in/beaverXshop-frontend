@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Thumb, UploadButton, previewSrc } from "@/components/admin/ImageUpload";
 import { ConfirmDialog, ErrorBanner, PageHeader, Panel } from "@/components/admin/ui";
 import Button from "@/components/ui/Button";
 import Field from "@/components/ui/Field";
@@ -31,7 +32,7 @@ function fromProduct(p) {
     compatibility: p.compatibility, warranty: p.warranty,
     features: p.features.join("\n"), whatYouCanBuild: p.whatYouCanBuild.join("\n"), learningOutcomes: p.learningOutcomes.join("\n"), boxContents: p.boxContents.join("\n"),
     specifications: p.specifications.map((s) => ({ ...s })), faqs: p.faqs.map((f) => ({ ...f })), resources: p.resources.map((r) => ({ ...r })),
-    images: p.images.map((i) => ({ key: i.key, alt: i.alt })), relatedIds: p.relatedIds,
+    images: p.images.map((i) => ({ key: i.key, url: i.url, alt: i.alt })), relatedIds: p.relatedIds,
   };
 }
 
@@ -81,6 +82,14 @@ function Form({ initial, id, editing, cats, others, router, toast }) {
   const [archiving, setArchiving] = useState(false);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
   const err = (...keys) => keys.map((k) => errors[k]).find(Boolean);
+  const setImages = (change) => setF((s) => ({ ...s, images: change(s.images) }));
+  const patchImage = (i, patch) => setImages((list) => list.map((x, idx) => (idx === i ? { ...x, ...patch } : x)));
+  const addImage = (file) => setImages((list) => [...list, { key: file.key, url: file.url, alt: "" }].slice(0, 12));
+  const moveImage = (i, by) => setImages((list) => {
+    const next = [...list];
+    [next[i], next[i + by]] = [next[i + by], next[i]];
+    return next;
+  });
 
   function build() {
     const problems = {};
@@ -194,17 +203,31 @@ function Form({ initial, id, editing, cats, others, router, toast }) {
           </Panel>
 
           <Panel title="Images">
-            <p className="mb-3 text-sm text-muted">Enter the media key or https link of each image (first one is the main image). Direct upload to cloud storage is not connected yet.</p>
-            <div className="space-y-3">
+            <p className="mb-3 text-sm text-muted">JPG, PNG or WebP, up to 5 MB each and 12 in total. The first one is the main image. Save the product to keep your changes.</p>
+            <ul className="space-y-3">
               {f.images.map((img, i) => (
-                <div key={i} className="grid gap-2 rounded-md border border-line p-3 sm:grid-cols-[1.2fr_1fr_auto]">
-                  <Field label={`Image ${i + 1} key or link`} value={img.key} onChange={(e) => setF((s) => ({ ...s, images: s.images.map((x, idx) => (idx === i ? { ...x, key: e.target.value } : x)) }))} error={err(`images.${i}.key`)} />
-                  <Field label="Alt text" value={img.alt} onChange={(e) => setF((s) => ({ ...s, images: s.images.map((x, idx) => (idx === i ? { ...x, alt: e.target.value } : x)) }))} hint="Describe the image for screen readers." />
-                  <button type="button" onClick={() => setF((s) => ({ ...s, images: s.images.filter((_, idx) => idx !== i) }))} className="mt-6 grid size-10 place-items-center self-start rounded-full text-muted hover:bg-danger/10 hover:text-danger-ink" aria-label={`Remove image ${i + 1}`}><TrashIcon className="size-4" /></button>
-                </div>
+                <li key={i} className="flex flex-wrap gap-3 rounded-md border border-line p-3">
+                  <div className="flex flex-col items-center gap-1">
+                    <Thumb src={previewSrc(img.key, img.url)} />
+                    {i === 0 && <span className="text-xs font-semibold text-brand">Main image</span>}
+                  </div>
+                  <div className="grid min-w-56 flex-1 gap-2">
+                    <Field label={`Image ${i + 1} link or storage path`} value={img.key} onChange={(e) => patchImage(i, { key: e.target.value, url: "" })} error={err(`images.${i}.key`)} />
+                    <Field label="Alt text" value={img.alt} onChange={(e) => patchImage(i, { alt: e.target.value })} hint="Describe the image for screen readers." />
+                    <div className="flex flex-wrap gap-2">
+                      <UploadButton area="products" onUploaded={(file) => patchImage(i, { key: file.key, url: file.url })} aria-label={`Replace image ${i + 1}`}>Replace</UploadButton>
+                      <Button size="sm" variant="ghost" disabled={i === 0} onClick={() => moveImage(i, -1)} aria-label={`Move image ${i + 1} up`}>Move up</Button>
+                      <Button size="sm" variant="ghost" disabled={i === f.images.length - 1} onClick={() => moveImage(i, 1)} aria-label={`Move image ${i + 1} down`}>Move down</Button>
+                      <Button size="sm" variant="ghost" className="text-danger hover:bg-danger/10" onClick={() => setImages((list) => list.filter((_, idx) => idx !== i))} aria-label={`Remove image ${i + 1}`}><TrashIcon className="size-4" /> Remove</Button>
+                    </div>
+                  </div>
+                </li>
               ))}
+            </ul>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <UploadButton area="products" multiple onUploaded={addImage} disabled={f.images.length >= 12}><PlusIcon className="size-4" /> Upload images</UploadButton>
+              <Button size="sm" variant="ghost" disabled={f.images.length >= 12} onClick={() => setImages((list) => [...list, { key: "", alt: "" }])}>Add by link</Button>
             </div>
-            <Button size="sm" variant="secondary" className="mt-3" onClick={() => setF((s) => ({ ...s, images: [...s.images, { key: "", alt: "" }] }))}><PlusIcon className="size-4" /> Add image</Button>
           </Panel>
         </div>
 

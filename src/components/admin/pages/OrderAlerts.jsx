@@ -18,7 +18,7 @@ const LISTS = [
 ];
 
 function channelNote(key, data) {
-  if (key === "emails" && !data.emailConfigured) return "Email is not set up on the server yet (SMTP settings), so emails will be skipped.";
+  if (key === "emails" && !data.emailConfigured) return "Email is not set up on the server yet (Resend API key), so emails will be skipped.";
   if (key === "whatsappNumbers" && data.whatsappMode === "simulated") return "WhatsApp is in simulated mode: messages are recorded in History but not sent.";
   if (key === "whatsappNumbers" && data.whatsappMode === "not_configured") return "WhatsApp is selected but the Meta credentials are missing, so messages will be skipped.";
   if (key === "discordWebhooks") return "In Discord: channel settings → Integrations → Webhooks → Copy webhook URL. Use a private channel.";

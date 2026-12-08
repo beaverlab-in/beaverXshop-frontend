@@ -99,7 +99,7 @@ export default async function Header() {
           <Suspense fallback={<div className="size-11 lg:hidden" />}>
             <MobileMenu links={NAV_LINKS} categories={cats} />
           </Suspense>
-          <Logo />
+          <Logo src={settings.company?.logoUrl} />
           <div className="order-last w-full md:order-none md:max-w-3xl md:flex-1 md:basis-0">
             <HeaderSearch categories={cats} products={suggestions} />
           </div>

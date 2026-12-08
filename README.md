@@ -15,6 +15,10 @@ npm run dev                     # http://localhost:3000
 
 Other scripts: `npm run build` · `npm start` · `npm run lint` · `npm test` (unit) · `npm run e2e:demo` / `npm run e2e:api` (real-Chrome browser tests, see `docs/TESTING.md`).
 
+## Hosting
+
+Production runs from the `Dockerfile` (port 6201). Step-by-step guide for self-hosted Coolify: `docs/HOSTING.md` in the `beaverxshop-backend` repository.
+
 ## Data source: sample mode vs API mode
 
 `NEXT_PUBLIC_DATA_SOURCE` controls where data comes from.
@@ -51,12 +55,12 @@ docs/ARCHITECTURE.md    architecture, design system and plan
 
 ## Branding
 
-Set `NEXT_PUBLIC_BRAND_NAME` and optionally `NEXT_PUBLIC_LOGO_URL` to replace the placeholder mark. Product imagery is SVG placeholders until real photographs are uploaded to Cloudflare R2 (`NEXT_PUBLIC_MEDIA_HOST`).
+Set `NEXT_PUBLIC_BRAND_NAME` and optionally `NEXT_PUBLIC_LOGO_URL` to replace the placeholder mark. Staff upload product, category and logo images in the admin panel; they are stored in Cloudflare R2 (`NEXT_PUBLIC_MEDIA_HOST`).
 
 ## Known limitations (current phase)
 
 - Unknown product/legal URLs render the 404 UI with `noindex` but the HTTP status is 200: with Partial Prefetching the app shell streams before the slug is checked. (`dynamicParams = false` is unavailable with Cache Components and would also hide products created after the build.)
 - `og-default.svg` is the requested SVG sharing image, but some social platforms only render raster Open Graph images; a PNG variant may be needed later.
-- Image upload to cloud storage is not built (admin enters image links/keys). Real WhatsApp OTP/messages, Ekart and Razorpay need your accounts; see the backend `docs/INTEGRATIONS.md` and `docs/LAUNCH-CHECKLIST.md`.
+- Real WhatsApp OTP/messages, Ekart and Razorpay need your accounts; see the backend `docs/INTEGRATIONS.md` and `docs/LAUNCH-CHECKLIST.md`.
 - The product photos in `public/images/placeholders/` are free-licence **stock photos standing in for real product shots** (credits and licences: `docs/IMAGE-CREDITS.md`). Replace them before launch and delete the credits rows with them. Never present them as the exact products sold.
 - `npm audit`: moderate advisories only in dev-time ESLint tooling; runtime dependencies have 0 known vulnerabilities. Re-check before each release.
