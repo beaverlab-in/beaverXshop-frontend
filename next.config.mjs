@@ -10,6 +10,16 @@ const apiOrigin = (() => {
   }
 })();
 
+// A logo hosted elsewhere (NEXT_PUBLIC_LOGO_URL) must be allowed by name, or the policy below blocks it.
+const logoOrigin = (() => {
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_LOGO_URL);
+    return url.protocol === "https:" ? url.origin : "";
+  } catch {
+    return ""; // unset, or a path on this site
+  }
+})();
+
 // Content-Security-Policy (production only: the dev server needs eval for hot reload).
 // 'unsafe-inline' scripts are required for Next.js's inline hydration data; a per-request nonce would force every
 // page to be rendered dynamically and defeat the static shell. Everything else is locked down:
@@ -20,7 +30,7 @@ const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com",
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: https://*.razorpay.com${mediaHost ? ` https://${mediaHost}` : ""}`,
+  `img-src 'self' data: blob: https://*.razorpay.com${mediaHost ? ` https://${mediaHost}` : ""}${logoOrigin ? ` ${logoOrigin}` : ""}`,
   "font-src 'self' data:",
   `connect-src 'self' ${apiOrigin} https://api.razorpay.com https://lumberjack.razorpay.com`.trim(),
   "frame-src https://api.razorpay.com https://checkout.razorpay.com",

@@ -40,7 +40,7 @@ const fail = (message, fields) => Object.assign(new Error(message), { fields });
 // ---------- Auth ----------
 export async function requestOtp(mobile) {
   if (!IS_DEMO) return apiFetch("/auth/otp/request", { method: "POST", body: { mobile } });
-  return { cooldownSeconds: 30, expiresInSeconds: 300, mode: "demo" };
+  return { cooldownSeconds: 30, expiresInSeconds: 600, mode: "demo" };
 }
 
 export async function verifyOtp(mobile, otp, noticeVersion) {

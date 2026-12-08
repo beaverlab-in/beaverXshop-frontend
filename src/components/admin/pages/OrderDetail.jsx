@@ -59,6 +59,13 @@ export default function OrderDetail({ id }) {
 
   const t = order.totals;
   const shipped = Boolean(order.shipment);
+  // Opens the staff member's own WhatsApp with the tracking details typed in, for as long as no "shipped" template is approved.
+  const shareTracking =
+    order.shipment && order.customer?.mobile
+      ? `https://wa.me/91${order.customer.mobile}?text=${encodeURIComponent(
+          `Hi ${order.customer.name || "there"}, your order ${order.orderNumber} has shipped with ${order.shipment.courierName}. Tracking number: ${order.shipment.trackingNumber}.${order.shipment.trackingUrl ? ` Track it here: ${order.shipment.trackingUrl}` : ""}`,
+        )}`
+      : null;
 
   return (
     <>
@@ -174,6 +181,7 @@ export default function OrderDetail({ id }) {
                 <p><span className="text-muted">Tracking:</span> <strong className="tabular-nums">{order.shipment.trackingNumber}</strong></p>
                 {order.shipment.status && <p><span className="text-muted">Status:</span> {order.shipment.status}</p>}
                 {order.shipment.trackingUrl && <a href={order.shipment.trackingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-brand underline underline-offset-4">Open tracking <ExternalIcon className="size-4" /></a>}
+                {shareTracking && <p className="pt-2"><a href={shareTracking} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-brand underline underline-offset-4">Send tracking on WhatsApp <ExternalIcon className="size-4" /></a></p>}
               </div>
             ) : <p className="text-sm text-muted">No shipment details yet. Add the courier and tracking number before marking the order as shipped.</p>}
           </Panel>
@@ -234,7 +242,7 @@ export default function OrderDetail({ id }) {
         <div className="space-y-4">
           <Field label="Courier name" value={form.courierName ?? ""} onChange={(e) => setForm({ ...form, courierName: e.target.value })} />
           <Field label="Tracking number" value={form.trackingNumber ?? ""} onChange={(e) => setForm({ ...form, trackingNumber: e.target.value })} />
-          <Field label="Tracking link" optional type="url" placeholder="https://…" value={form.trackingUrl ?? ""} onChange={(e) => setForm({ ...form, trackingUrl: e.target.value })} />
+          <Field label="Tracking link" optional type="url" placeholder="https://…" hint="The courier's tracking page. The customer sees it on their order." value={form.trackingUrl ?? ""} onChange={(e) => setForm({ ...form, trackingUrl: e.target.value })} />
           <Field label="Shipment status text" optional hint="Shown to the customer, e.g. “Picked up”." value={form.status ?? ""} onChange={(e) => setForm({ ...form, status: e.target.value })} />
         </div>
         {formError && <p role="alert" className="mt-3 text-sm font-medium text-danger">{formError}</p>}

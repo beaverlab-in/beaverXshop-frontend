@@ -202,7 +202,7 @@ export default function LoginFlow() {
               </button>
             )}
           </p>
-          <p className="mt-2 text-center text-xs text-muted">The code expires in 5 minutes.</p>
+          <p className="mt-2 text-center text-xs text-muted">The code expires in 10 minutes.</p>
         </div>
       )}
 
