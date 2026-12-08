@@ -20,7 +20,6 @@ export const metadata = {
   title: { default: `${BRAND_NAME} | Educational electronics, robotics and IoT`, template: `%s | ${BRAND_NAME}` },
   description: "Educational electronics, robotics and IoT kits that make learning hands-on. Build, explore, learn and create.",
   applicationName: BRAND_NAME,
-  icons: { icon: "/favicon.svg" },
   formatDetection: { telephone: false },
 };
 

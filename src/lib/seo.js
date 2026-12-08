@@ -27,7 +27,7 @@ export function organizationJsonLd(company = {}) {
     name: company.tradeName || BRAND_NAME,
     ...(company.legalName ? { legalName: company.legalName } : {}),
     url: SITE_URL,
-    logo: absoluteUrl("/favicon.svg"),
+    logo: absoluteUrl("/favicon.ico"),
     ...(company.supportEmail ? { email: company.supportEmail } : {}),
     ...(company.supportPhone ? { telephone: company.supportPhone } : {}),
     ...(sameAs.length ? { sameAs } : {}),
