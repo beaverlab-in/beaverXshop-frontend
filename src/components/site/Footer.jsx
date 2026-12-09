@@ -209,7 +209,7 @@ export default async function Footer() {
               </p>
             )}
             <ul className="flex flex-wrap gap-x-5 gap-y-1">
-              {LEGAL_PAGES.filter((p) => ["privacy-policy", "terms-and-conditions", "cookie-policy"].includes(p.slug)).map((p) => (
+              {LEGAL_PAGES.map((p) => (
                 <li key={p.slug}>
                   <Link href={legalHref(p.slug)} className={linkCls}>
                     {p.title}
