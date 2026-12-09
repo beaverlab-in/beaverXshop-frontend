@@ -200,6 +200,16 @@ export async function placeOrder({ items, addressId, paymentMethod, couponCode, 
   return { order };
 }
 
+/** Releases an unpaid order (stock and coupon) that the shopper has replaced with a new one. */
+export async function cancelMyOrder(orderNumber) {
+  if (IS_DEMO || !orderNumber) return null;
+  return apiFetch(`/me/orders/${encodeURIComponent(orderNumber)}/cancel`, { method: "POST", body: {} });
+}
+
+export function creditNoteUrl(orderNumber) {
+  return IS_DEMO ? null : `${API_URL}/me/orders/${encodeURIComponent(orderNumber)}/credit-note`;
+}
+
 export function invoiceUrl(orderNumber) {
   return IS_DEMO ? null : `${API_URL}/me/orders/${encodeURIComponent(orderNumber)}/invoice`;
 }

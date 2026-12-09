@@ -10,7 +10,7 @@ import OrderTotals from "@/components/cart/OrderTotals";
 import { AddressText } from "@/components/account/AddressBits";
 import { OrderProgress, PaymentBadge, StatusBadge, Timeline, formatDateTime } from "@/components/account/OrderBits";
 import useAsync from "@/hooks/useAsync";
-import { getOrder, invoiceUrl } from "@/lib/client/accountApi";
+import { creditNoteUrl, getOrder, invoiceUrl } from "@/lib/client/accountApi";
 import { formatINR } from "@/lib/money";
 
 export default function OrderDetail({ orderNumber }) {
@@ -28,6 +28,10 @@ export default function OrderDetail({ orderNumber }) {
   }
 
   const invoice = order.invoiceAvailable ? invoiceUrl(order.orderNumber) : null;
+  const creditNote = order.creditNoteAvailable ? creditNoteUrl(order.orderNumber) : null;
+  const refunds = order.refunds ?? [];
+  const refundDue = order.refundDuePaise ?? 0;
+  const notCharged = order.status === "cancelled" && ["pending", "cod_pending", "failed"].includes(order.paymentStatus);
 
   return (
     <div className="space-y-6">
@@ -43,7 +47,7 @@ export default function OrderDetail({ orderNumber }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <StatusBadge status={order.status} />
-          <PaymentBadge status={order.paymentStatus} />
+          <PaymentBadge status={order.paymentStatus} order={order} />
         </div>
       </div>
 
@@ -105,14 +109,50 @@ export default function OrderDetail({ orderNumber }) {
             <h2 className="mb-3 text-xl font-bold">Delivery address</h2>
             <AddressText address={order.shippingAddress} />
           </Card>
+          {(refunds.length > 0 || refundDue > 0 || notCharged) && (
+            <Card className="p-6">
+              <h2 className="mb-3 text-xl font-bold">Refund</h2>
+              {notCharged && <p className="text-sm text-muted">This order was cancelled before any payment was taken. You have not been charged.</p>}
+              {refunds.length > 0 && (
+                <ul className="space-y-2 text-sm">
+                  {refunds.map((r, i) => (
+                    <li key={i} className="flex items-center justify-between gap-3">
+                      <span>
+                        <strong className="tabular-nums">{formatINR(r.amountPaise)}</strong>
+                        <span className="text-muted"> · {formatDateTime(r.at)}</span>
+                      </span>
+                      <span className={r.status === "processed" ? "font-semibold text-success-ink" : "font-semibold text-warning-ink"}>{r.status === "processed" ? "Refunded" : "In progress"}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {refundDue > 0 && (
+                <p className="mt-3 rounded-md bg-subtle p-3 text-sm">
+                  <strong className="tabular-nums">{formatINR(refundDue)}</strong> is being refunded to your original payment method. It usually reaches your account within 5 to 7 working days.
+                </p>
+              )}
+              {refunds.some((r) => r.status === "pending") && <p className="mt-3 text-sm text-muted">Banks can take a few working days to show a refund.</p>}
+            </Card>
+          )}
           <Card className="p-6">
-            <h2 className="mb-3 text-xl font-bold">Invoice</h2>
+            <h2 className="mb-3 text-xl font-bold">{creditNote ? "Invoice and credit note" : "Invoice"}</h2>
             {invoice ? (
-              <Button href={invoice} variant="secondary" target="_blank" rel="noopener">
-                <DownloadIcon className="size-4" /> Download invoice (PDF)
-              </Button>
+              <div className="space-y-3">
+                {order.invoiceCancelled && <p className="text-sm text-muted">This order was cancelled, so its invoice has been cancelled too. The copy below is marked as cancelled.</p>}
+                <Button href={invoice} variant="secondary" target="_blank" rel="noopener">
+                  <DownloadIcon className="size-4" /> {order.invoiceCancelled ? "Download cancelled invoice (PDF)" : "Download invoice (PDF)"}
+                </Button>
+                {creditNote && (
+                  <>
+                    <p className="text-sm text-muted">A credit note was issued against this invoice.</p>
+                    <Button href={creditNote} variant="secondary" target="_blank" rel="noopener">
+                      <DownloadIcon className="size-4" /> Download credit note (PDF)
+                    </Button>
+                  </>
+                )}
+              </div>
             ) : (
-              <p className="text-sm text-muted">Your GST invoice will be available here once it has been issued.</p>
+              <p className="text-sm text-muted">{order.status === "cancelled" ? "No invoice was issued for this order." : "Your GST invoice will be available here once it has been issued."}</p>
             )}
           </Card>
           <Card className="p-6">

@@ -12,8 +12,14 @@ export function StatusBadge({ status }) {
   return <Badge tone={meta.tone}>{meta.label}</Badge>;
 }
 
-export function PaymentBadge({ status }) {
-  const meta = PAYMENT_STATUS[status] ?? { label: status, tone: "neutral" };
+/** Pass the whole `order` (customer view) to show refund progress and "not charged"; `status` alone shows the plain payment status. */
+export function PaymentBadge({ status, order }) {
+  let meta = PAYMENT_STATUS[status] ?? { label: status, tone: "neutral" };
+  if (order) {
+    const refundPending = order.refundDuePaise > 0 || (order.refunds ?? []).some((r) => r.status === "pending");
+    if (refundPending) meta = { label: "Refund in progress", tone: "warning" };
+    else if (order.status === "cancelled" && ["pending", "cod_pending", "failed"].includes(order.paymentStatus)) meta = { label: "Not charged", tone: "neutral" };
+  }
   return <Badge tone={meta.tone}>{meta.label}</Badge>;
 }
 

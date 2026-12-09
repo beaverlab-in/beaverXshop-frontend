@@ -50,7 +50,7 @@ export default function OrdersView() {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <StatusBadge status={o.status} />
-                    <PaymentBadge status={o.paymentStatus} />
+                    <PaymentBadge status={o.paymentStatus} order={o} />
                   </div>
                 </div>
                 <div className="mt-4 flex items-center justify-between gap-4 border-t border-line pt-4">

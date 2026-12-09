@@ -33,15 +33,16 @@ export default function Dashboard() {
 
       {!k ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true">
-          {Array.from({ length: 8 }, (_, i) => (
+          {Array.from({ length: 9 }, (_, i) => (
             <Skeleton key={i} className="h-28" />
           ))}
         </div>
       ) : (
         <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Revenue (paid orders)" value={formatINR(k.revenuePaise)} hint="Online paid + COD cash collected" />
-            <StatCard label="Orders" value={k.orders} hint="Placed, not cancelled" />
+            <StatCard label="Revenue (after refunds)" value={formatINR(k.revenuePaise)} hint="Money received, minus refunds. Cancelled and returned orders are left out." />
+            <StatCard label="Refunded" value={formatINR(k.refundedPaise ?? 0)} hint={`Money returned to customers in ${label}`} />
+            <StatCard label="Orders" value={k.orders} hint="Placed, not cancelled or returned" />
             <StatCard label="Customers" value={k.customers} hint="All accounts" />
             <StatCard label="Products" value={k.products} hint="Excluding archived" />
             <StatCard label="Pending orders" value={k.pendingOrders} hint="Confirmed, not started" tone={k.pendingOrders ? "warning" : "default"} href="/admin/orders?status=confirmed" />
@@ -49,6 +50,11 @@ export default function Dashboard() {
             <StatCard label="Delivered" value={k.deliveredOrders} hint={`In ${label}`} href="/admin/orders?status=delivered" />
             <StatCard label="Low stock" value={k.lowStockProducts} hint="At or below threshold" tone={k.lowStockProducts ? "danger" : "default"} href="/admin/inventory?filter=low" />
           </div>
+          {k.openMessages > 0 && (
+            <p className="mt-4 rounded-md bg-subtle p-3 text-sm">
+              <strong>{k.openMessages}</strong> message{k.openMessages === 1 ? "" : "s"} from the contact form {k.openMessages === 1 ? "is" : "are"} waiting for a reply. <Link href="/admin/messages" className="font-semibold text-brand underline underline-offset-4">Read them</Link>
+            </p>
+          )}
           {k.codToCollectOrders > 0 && (
             <p className="mt-4 rounded-md bg-subtle p-3 text-sm">
               <strong>{formatINR(k.codToCollectPaise)}</strong> of cash on delivery is still to be collected across {k.codToCollectOrders} order{k.codToCollectOrders === 1 ? "" : "s"}. It counts as revenue once marked collected.

@@ -17,7 +17,7 @@ import useQuote from "@/hooks/useQuote";
 import { useAuth } from "@/providers/AuthProvider";
 import { useCart } from "@/providers/CartProvider";
 import { useToast } from "@/providers/ToastProvider";
-import { clearOrderIdempotencyKey, listAddresses, placeOrder } from "@/lib/client/accountApi";
+import { cancelMyOrder, clearOrderIdempotencyKey, listAddresses, placeOrder } from "@/lib/client/accountApi";
 import { openRazorpay, verifyPayment } from "@/lib/client/razorpay";
 import { BRAND_NAME, IS_DEMO, RAZORPAY_KEY_ID } from "@/lib/env";
 import { formatINR } from "@/lib/money";
@@ -162,7 +162,15 @@ export default function CheckoutFlow() {
     setBusy(true);
     setPayError("");
     try {
-      let created = pending;
+      // An unpaid order is only reused for the SAME request. If the cart, address, method or coupon changed since, it would
+      // charge the old amount: release it and start a new one.
+      const signature = JSON.stringify([cart.items.map((i) => `${i.slug}:${i.qty}`).sort(), selectedId, method, (cart.couponCode || "").toUpperCase()]);
+      let created = pending?.signature === signature ? pending : null;
+      if (pending && !created) {
+        setPending(null);
+        clearOrderIdempotencyKey();
+        cancelMyOrder(pending.order?.orderNumber).catch(() => {}); // best effort: it also expires on its own
+      }
       if (!created) {
         created = await placeOrder({
           items: cart.items,
@@ -179,7 +187,7 @@ export default function CheckoutFlow() {
       }
       // Online payment in API mode: the backend returns the Razorpay order to open.
       if (created.razorpay) {
-        setPending(created);
+        setPending({ ...created, signature });
         const response = await openRazorpay({
           keyId: created.razorpay.keyId || RAZORPAY_KEY_ID,
           orderId: created.razorpay.orderId,
