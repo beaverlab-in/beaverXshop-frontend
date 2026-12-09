@@ -9,7 +9,7 @@ import { ArrowLeftIcon, DownloadIcon, ExternalIcon } from "@/components/ui/Icons
 import ProductImage from "@/components/product/ProductImage";
 import OrderTotals from "@/components/cart/OrderTotals";
 import { AddressText } from "@/components/account/AddressBits";
-import { OrderProgress, PaymentBadge, StatusBadge, Timeline, formatDateTime } from "@/components/account/OrderBits";
+import { OrderProgress, OrderTracker, PaymentBadge, StatusBadge, formatDateTime } from "@/components/account/OrderBits";
 import useAsync from "@/hooks/useAsync";
 import { cancelMyOrder, creditNoteUrl, getOrder, invoiceUrl } from "@/lib/client/accountApi";
 import { useToast } from "@/providers/ToastProvider";
@@ -197,8 +197,8 @@ export default function OrderDetail({ orderNumber }) {
             )}
           </Card>
           <Card className="p-6">
-            <h2 className="mb-5 text-xl font-bold">Order timeline</h2>
-            <Timeline events={order.timeline} />
+            <h2 className="mb-5 text-xl font-bold">Order tracking</h2>
+            <OrderTracker order={order} />
           </Card>
         </div>
       </div>

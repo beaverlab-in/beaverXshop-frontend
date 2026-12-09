@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConfirmDialog, ErrorBanner, Modal, PageHeader, Panel, formatDateTime } from "@/components/admin/ui";
 import { AddressText } from "@/components/account/AddressBits";
-import { OrderProgress, PaymentBadge, StatusBadge, Timeline } from "@/components/account/OrderBits";
+import { OrderProgress, OrderTracker, PaymentBadge, StatusBadge } from "@/components/account/OrderBits";
 import Button from "@/components/ui/Button";
 import Field from "@/components/ui/Field";
 import { Badge } from "@/components/ui/Layout";
@@ -169,8 +169,8 @@ export default function OrderDetail({ id }) {
             </dl>
           </Panel>
 
-          <Panel title="Timeline">
-            <Timeline events={order.timeline} />
+          <Panel title="Order tracking">
+            <OrderTracker order={order} />
           </Panel>
         </div>
 
