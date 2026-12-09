@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { Card } from "@/components/ui/Layout";
 import Button from "@/components/ui/Button";
 import { ErrorState, Skeleton } from "@/components/ui/States";
@@ -10,11 +11,29 @@ import OrderTotals from "@/components/cart/OrderTotals";
 import { AddressText } from "@/components/account/AddressBits";
 import { OrderProgress, PaymentBadge, StatusBadge, Timeline, formatDateTime } from "@/components/account/OrderBits";
 import useAsync from "@/hooks/useAsync";
-import { creditNoteUrl, getOrder, invoiceUrl } from "@/lib/client/accountApi";
+import { cancelMyOrder, creditNoteUrl, getOrder, invoiceUrl } from "@/lib/client/accountApi";
+import { useToast } from "@/providers/ToastProvider";
 import { formatINR } from "@/lib/money";
 
 export default function OrderDetail({ orderNumber }) {
   const { data: order, error, loading, reload } = useAsync(() => getOrder(orderNumber), [orderNumber]);
+  const toast = useToast();
+  const [confirming, setConfirming] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+
+  async function cancel() {
+    setCancelling(true);
+    try {
+      await cancelMyOrder(orderNumber);
+      toast.success("Your order has been cancelled.");
+      setConfirming(false);
+      reload();
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setCancelling(false);
+    }
+  }
 
   if (loading && !order) return <Skeleton className="h-96" />;
   if (error) {
@@ -55,6 +74,28 @@ export default function OrderDetail({ orderNumber }) {
         <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm" role="note">
           <strong>Demo order.</strong> Created in demo mode. No payment was taken and nothing will be shipped.
         </p>
+      )}
+
+      {order.canCancel && !order.demo && (
+        <Card className="p-6">
+          {confirming ? (
+            <div className="space-y-3">
+              <p className="font-semibold">Cancel this order?</p>
+              <p className="text-sm text-muted">
+                {order.paymentStatus === "paid" ? "The full amount will be refunded to your original payment method within 5 to 7 working days." : "You have not been charged, so there is nothing to refund."}
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <Button variant="secondary" onClick={cancel} loading={cancelling}>Yes, cancel my order</Button>
+                <Button variant="ghost" onClick={() => setConfirming(false)} disabled={cancelling}>Keep my order</Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted">Changed your mind? You can cancel until we start processing it.</p>
+              <Button variant="secondary" onClick={() => setConfirming(true)}>Cancel order</Button>
+            </div>
+          )}
+        </Card>
       )}
 
       <Card className="p-6">
