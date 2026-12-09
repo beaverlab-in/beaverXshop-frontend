@@ -11,11 +11,12 @@ import { formatINR } from "@/lib/money";
 import { useToast } from "@/providers/ToastProvider";
 
 const TABS = [
-  { value: "sales", label: "Sales", about: "Orders placed per day (excluding cancelled and unpaid), with tax, shipping and discounts." },
-  { value: "orders", label: "Orders", about: "One row per order in the period, including cancelled ones." },
-  { value: "products", label: "Product performance", about: "Units and revenue per product for non-cancelled orders." },
+  { value: "sales", label: "Sales", about: "Orders placed per day, with GST split into CGST, SGST and IGST, shipping and discounts, then the refunds made and the net amount. Cancelled, returned and unpaid orders are left out." },
+  { value: "orders", label: "Orders", about: "One row per order in the period. Cancelled and returned orders are listed too, but marked \u201cNo\u201d under \u201cIn totals\u201d and not added to the totals below." },
+  { value: "products", label: "Product performance", about: "Units and revenue per product. Cancelled and returned orders are left out." },
   { value: "inventory", label: "Inventory", about: "Current stock levels (not date-bound)." },
-  { value: "gst", label: "GST summary", about: "From issued invoices, grouped by HSN/SAC, rate and supply type. Give this to your tax professional; it is not a filing." },
+  { value: "gst", label: "GST summary", about: "From invoices and credit notes issued in the period, grouped by HSN/SAC, rate and place of supply. Cancelled invoices are left out; credit notes are subtracted. Give this to your tax professional; it is not a filing." },
+  { value: "invoices", label: "Invoice register", about: "Every invoice and credit note by number, including cancelled invoices (their numbers stay on record but they are not added up). Credit notes show as negative amounts." },
   { value: "refunds", label: "Refunds", about: "Every refund made in the period." },
   { value: "customers", label: "Customers", about: "Customers with orders in the period, by spend." },
 ];

@@ -82,12 +82,13 @@ export default function OrderDetail({ id }) {
       />
       <ErrorBanner error={error} onRetry={reload} />
       {order.flags.includes("late_payment") && <p className="mb-4 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm" role="note"><strong>Late payment.</strong> Money arrived after this order was cancelled; an automatic refund was attempted. Check the payment section.</p>}
+      {order.flags.includes("refund_failed") && <p className="mb-4 rounded-md border border-danger/40 bg-danger/10 p-3 text-sm" role="alert"><strong>Refund needs attention.</strong> The refund for this order did not go through (the bank or Razorpay rejected it, or could not be reached). The customer is still owed this money. Use &ldquo;Refund…&rdquo; to send it again, or refund it from the Razorpay dashboard.</p>}
       {order.flags.includes("invoice_pending") && !order.invoice && <p className="mb-4 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm" role="note"><strong>Invoice pending.</strong> It couldn&apos;t be issued, usually because GSTIN or business details are missing in Settings. Fix that, then use &ldquo;Issue invoice&rdquo;.</p>}
 
       <Panel className="mb-6">
         <OrderProgress status={order.status} />
         <div className="mt-5 flex flex-wrap gap-2">
-          {can("orders:update") && order.nextStatuses.map((s) => (
+          {can("orders:update") && order.nextStatuses.filter((s) => s !== "refunded").map((s) => (
             <Button key={s} size="sm" onClick={() => (s === "shipped" && !shipped ? open("shipment", { courierName: "", trackingNumber: "", trackingUrl: "", status: "", then: "shipped" }) : open("status", { status: s, note: "" }))}>
               Mark {ORDER_STATUS[s]?.label.toLowerCase() ?? s}
             </Button>
@@ -113,7 +114,8 @@ export default function OrderDetail({ id }) {
             </Button>
           )}
         </div>
-        {order.nextStatuses.length === 0 && !order.canCancel && <p className="mt-3 text-sm text-muted">No further steps for this order.</p>}
+        {order.status === "returned" && order.paymentStatus !== "refunded" && order.payment && <p className="mt-3 text-sm text-muted">Goods are back. Use &ldquo;Refund…&rdquo; to return the money; the order becomes &ldquo;Refunded&rdquo; by itself when the refund completes.</p>}
+        {order.nextStatuses.filter((s) => s !== "refunded").length === 0 && !order.canCancel && !(order.status === "returned" && order.paymentStatus !== "refunded") && <p className="mt-3 text-sm text-muted">No further steps for this order.</p>}
       </Panel>
 
       <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
@@ -205,15 +207,23 @@ export default function OrderDetail({ id }) {
           <Panel title="Invoice">
             {order.invoice ? (
               <div className="space-y-3 text-sm">
-                <p><strong className="tabular-nums">{order.invoice.invoiceNumber}</strong><br /><span className="text-muted">Issued {formatDateTime(order.invoice.issuedAt)}</span></p>
+                <p><strong className="tabular-nums">{order.invoice.invoiceNumber}</strong> {order.invoice.status === "cancelled" && <Badge tone="danger">Cancelled</Badge>}<br /><span className="text-muted">Issued {formatDateTime(order.invoice.issuedAt)}{order.invoice.cancelledAt ? ` · cancelled ${formatDateTime(order.invoice.cancelledAt)}` : ""}</span></p>
                 <Button size="sm" variant="secondary" onClick={() => downloadAdminFile(`/orders/${id}/invoice`, `invoice-${order.orderNumber}.pdf`, { open: true }).catch((e) => toast.error(e.message))}>
                   <DownloadIcon className="size-4" /> Open PDF (print)
                 </Button>
+                {order.creditNote && (
+                  <div className="border-t border-line pt-3">
+                    <p><strong className="tabular-nums">{order.creditNote.creditNoteNumber}</strong> <Badge tone="warning">Credit note</Badge><br /><span className="text-muted">Issued {formatDateTime(order.creditNote.issuedAt)}. It reduces the GST you report for that month.</span></p>
+                    <Button size="sm" variant="secondary" className="mt-2" onClick={() => downloadAdminFile(`/orders/${id}/credit-note`, `credit-note-${order.orderNumber}.pdf`, { open: true }).catch((e) => toast.error(e.message))}>
+                      <DownloadIcon className="size-4" /> Open credit note
+                    </Button>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-3 text-sm">
                 <p className="text-muted">No invoice has been issued.</p>
-                {can("orders:update") && !["pending_payment", "cancelled"].includes(order.status) && (
+                {can("orders:update") && !["pending_payment", "cancelled", "returned", "refunded"].includes(order.status) && (
                   <Button size="sm" onClick={() => run(() => admin.post(`/orders/${id}/invoice`), "Invoice issued.")} loading={busy}>Issue invoice</Button>
                 )}
               </div>
@@ -249,7 +259,7 @@ export default function OrderDetail({ id }) {
       </Modal>
 
       <ConfirmDialog open={dialog === "cancel"} title="Cancel this order?" danger confirmLabel="Cancel order" busy={busy} onCancel={close}
-        message="Stock goes back to inventory and the customer's coupon use is released. If the customer already paid online, a full refund is started automatically."
+        message="Stock goes back to inventory and the customer's coupon use is released. The invoice is cancelled (or a credit note is issued if it was raised in an earlier month). If the customer already paid online, the refund is started automatically."
         onConfirm={() => run(() => admin.post(`/orders/${id}/cancel`, { reason: form.reason ?? "" }), "Order cancelled.")}>
         <Field as="textarea" label="Reason (kept in the order history)" value={form.reason ?? ""} onChange={(e) => setForm({ ...form, reason: e.target.value })} className="mt-4 !min-h-20" />
         {formError && <p role="alert" className="mt-3 text-sm font-medium text-danger">{formError}</p>}
