@@ -238,7 +238,13 @@ export default function OrderDetail({ id }) {
 
       {/* ---- dialogs ---- */}
       <Modal open={dialog === "status"} onClose={close} title={`Mark as ${ORDER_STATUS[form.status]?.label ?? ""}`}
-        footer={<><Button variant="ghost" onClick={close} disabled={busy}>Cancel</Button><Button loading={busy} onClick={() => run(() => admin.post(`/orders/${id}/status`, { status: form.status, note: form.note ?? "" }), "Order updated.")}>Update status</Button></>}>
+        footer={<><Button variant="ghost" onClick={close} disabled={busy}>Cancel</Button><Button loading={busy} onClick={() => run(() => admin.post(`/orders/${id}/status`, { status: form.status, note: form.note ?? "", ...(form.status === "returned" ? { restock: form.restock !== false } : {}) }), "Order updated.")}>Update status</Button></>}>
+        {form.status === "returned" && (
+          <label className="mb-4 flex items-start gap-3 text-sm">
+            <input type="checkbox" className="mt-1 size-4 accent-[var(--color-brand)]" checked={form.restock !== false} onChange={(e) => setForm({ ...form, restock: e.target.checked })} />
+            <span><strong>Add the items back to stock.</strong><br /><span className="text-muted">Untick this if the goods came back damaged. A credit note is issued for the invoice either way.</span></span>
+          </label>
+        )}
         <Field as="textarea" label="Note for the timeline" optional value={form.note ?? ""} onChange={(e) => setForm({ ...form, note: e.target.value })} className="!min-h-20" />
         {formError && <p role="alert" className="mt-3 text-sm font-medium text-danger">{formError}</p>}
       </Modal>
