@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import LegalDocument, { NotPublished } from "@/components/site/LegalDocument";
+import LegalDocument, { LegalBody, NotPublished } from "@/components/site/LegalDocument";
 import PolicyBody from "@/components/site/PolicyBody";
 import { Skeleton } from "@/components/ui/States";
 import { getPublishedPolicy } from "@/lib/data/privacy";
+import { getLegalPage } from "@/lib/data/settings";
 import { DATA_SOURCE } from "@/lib/env";
 import { buildMetadata } from "@/lib/seo";
 
@@ -21,6 +22,16 @@ export const metadata = buildMetadata({
 async function PolicyContent() {
   const policy = await getPublishedPolicy();
   if (!policy) {
+    // Fallback: a policy written under Settings > Legal pages. The structured Privacy & Compliance policy wins when both exist.
+    const page = await getLegalPage("privacy-policy");
+    if (page?.content) {
+      return (
+        <>
+          {page.updatedAt && <p className="-mt-6 mb-8 text-sm text-muted">Last updated {new Date(page.updatedAt).toISOString().slice(0, 10)}</p>}
+          <LegalBody content={page.content} />
+        </>
+      );
+    }
     return (
       <>
         <NotPublished />
