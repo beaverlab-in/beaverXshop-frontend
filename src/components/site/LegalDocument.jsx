@@ -1,22 +1,12 @@
 import Link from "next/link";
+import PolicyBody from "@/components/site/PolicyBody";
 import JsonLd from "@/components/site/JsonLd";
 import { Breadcrumbs, Container } from "@/components/ui/Layout";
 import { breadcrumbJsonLd } from "@/lib/seo";
 
-/** Minimal, safe renderer for admin-authored text: "## Heading" lines and blank-line separated paragraphs. React escapes everything. */
+/** Staff-written legal text (markdown subset: headings, lists, tables, bold/italic, links). Rendered by PolicyBody; React escapes everything. */
 export function LegalBody({ content }) {
-  const blocks = content.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
-  return (
-    <div className="space-y-5 leading-relaxed">
-      {blocks.map((block, i) =>
-        block.startsWith("## ") ? (
-          <h2 key={i} className="pt-4 text-2xl font-bold">{block.slice(3)}</h2>
-        ) : (
-          <p key={i} className="whitespace-pre-line">{block}</p>
-        ),
-      )}
-    </div>
-  );
+  return <PolicyBody text={content} top={2} />;
 }
 
 export function NotPublished() {
