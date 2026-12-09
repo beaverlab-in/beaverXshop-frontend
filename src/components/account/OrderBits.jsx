@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/Layout";
 import { ORDER_PROGRESS, ORDER_STATUS, PAYMENT_STATUS } from "@/lib/constants";
+import { trackerSteps } from "@/lib/orderTracking";
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
 const dayFmt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" });
@@ -57,5 +58,57 @@ export function Timeline({ events }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Order tracking (vertical, oldest first, like marketplace order pages): every stage of the journey is listed, finished
+// ones are ticked with the time they happened, the one in progress is highlighted and the rest are greyed out.
+// The raw event log stays available under "See all updates".
+// ---------------------------------------------------------------------------------------------------------------------
+const DOT = {
+  done: "bg-success text-white",
+  active: "bg-brand text-white",
+  stopped: "bg-danger text-white",
+  upcoming: "border-2 border-line bg-surface text-transparent",
+};
+
+export function OrderTracker({ order }) {
+  const steps = trackerSteps(order);
+  const log = order.timeline ?? [];
+  return (
+    <div>
+      <ol className="m-0 list-none p-0" aria-label="Order tracking">
+        {steps.map((s, i) => {
+          const last = i === steps.length - 1;
+          const next = steps[i + 1];
+          const lineDone = s.state === "done" && next && next.state !== "upcoming" && next.state !== "stopped";
+          return (
+            <li key={s.key} className={`relative pl-11 ${last ? "" : "pb-7"}`} aria-current={s.latest || s.state === "active" ? "step" : undefined}>
+              {!last && <span aria-hidden="true" className={`absolute top-7 bottom-0 left-[0.8rem] w-0.5 ${lineDone ? "bg-success" : "bg-line"}`} />}
+              <span aria-hidden="true" className={`absolute top-0 left-0 grid size-7 place-items-center rounded-full text-sm font-bold ${DOT[s.state]} ${s.latest ? "ring-4 ring-success/25" : s.state === "active" ? "ring-4 ring-brand/20" : ""}`}>
+                {s.state === "done" ? "✓" : s.state === "stopped" ? "✕" : s.state === "active" ? <span className="size-2 rounded-full bg-white" /> : "·"}
+              </span>
+              <p className={`font-semibold ${s.state === "upcoming" ? "text-muted" : s.state === "stopped" ? "text-danger-ink" : "text-ink"}`}>
+                {s.label}
+                <span className="sr-only">{{ done: " (done)", active: " (in progress)", upcoming: " (not yet)", stopped: "" }[s.state]}</span>
+              </p>
+              {s.at && <p className="text-sm text-muted">{formatDateTime(s.at)}</p>}
+              {s.notes.map((n) => (
+                <p key={n} className="text-sm text-ink/80">{n}</p>
+              ))}
+            </li>
+          );
+        })}
+      </ol>
+      {log.length > 0 && (
+        <details className="mt-6 border-t border-line pt-4">
+          <summary className="cursor-pointer text-sm font-semibold text-brand underline-offset-4 hover:underline">See all updates</summary>
+          <div className="mt-4">
+            <Timeline events={log} />
+          </div>
+        </details>
+      )}
+    </div>
   );
 }
